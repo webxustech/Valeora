@@ -1,0 +1,262 @@
+/* VALEORA Design System Tokens & Ambient Light Regrade
+ * Anchored on #6B2F2F, #A44A3F, #D88C72, #F4D6C6
+ */
+
+:root {
+  /* Core Brand Palette */
+  --v-oxblood-deep: #230f0f;
+  --v-oxblood-elevated: #331717;
+  --v-oxblood: #6b2f2f;
+  --v-terracotta: #a44a3f;
+  --v-clay: #d88c72;
+  --v-silk: #f4d6c6;
+  --v-stone: #efe0d6;
+  --v-alabaster: #faf3ee;
+  --v-ink-dark: #2a1212;
+  --v-ink-dark-soft: #623b36;
+  --v-ink-light-soft: #d9b8aa;
+
+  /* Typography */
+  --v-font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --v-font-text: 'Manrope', system-ui, -apple-system, sans-serif;
+  --v-measure: 60ch;
+
+  /* 4px-Base Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 5.5rem;
+  --space-10: 7rem;
+  --space-11: 9rem;
+
+  /* Fluid Layout Rhythm */
+  --v-gutter: clamp(1.25rem, 4.5vw, 4.5rem);
+  --v-section-y: clamp(3.5rem, 7vw, 7.5rem);
+  --v-container-max: 1440px;
+  --v-container-narrow: 1200px;
+
+  /* Architectural Radii */
+  --v-radius-none: 0px;
+  --v-radius-sm: 2px;
+
+  /* Custom Easing Curves (emil-design-eng) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Elevation Shadows (ground-tinted, never pure black) */
+  --v-shadow-e1: 0 12px 32px -12px rgba(35, 15, 15, 0.14);
+  --v-shadow-e2: 0 24px 56px -16px rgba(35, 15, 15, 0.26);
+
+  /* Default Ambient Light Mode: Morning */
+  --v-light-canvas: #faf3ee;
+  --v-light-surface: #f4d6c6;
+  --v-light-surface-alt: #efe0d6;
+  --v-light-ink: #2a1212;
+  --v-light-display-ink: #6b2f2f;
+  --v-light-ink-soft: #623b36;
+  --v-light-accent: #a44a3f;
+  --v-light-accent-hover: #893b31;
+  --v-light-accent-ink: #faf3ee;
+  --v-light-hairline: rgba(107, 47, 47, 0.16);
+  --v-light-edge: rgba(255, 255, 255, 0.65);
+
+  --v-dark-canvas: #230f0f;
+  --v-dark-surface: #331717;
+  --v-dark-surface-alt: #441e1e;
+  --v-dark-ink: #f4d6c6;
+  --v-dark-display-ink: #faf3ee;
+  --v-dark-ink-soft: #d9b8aa;
+  --v-dark-accent: #d88c72;
+  --v-dark-accent-hover: #e5a088;
+  --v-dark-accent-ink: #230f0f;
+  --v-dark-hairline: rgba(244, 214, 198, 0.16);
+  --v-dark-edge: rgba(244, 214, 198, 0.12);
+
+  --v-photo-filter: none;
+
+  /* Active Default Ground (Light) */
+  --v-canvas: var(--v-light-canvas);
+  --v-surface: var(--v-light-surface);
+  --v-surface-alt: var(--v-light-surface-alt);
+  --v-ink: var(--v-light-ink);
+  --v-display-ink: var(--v-light-display-ink);
+  --v-ink-soft: var(--v-light-ink-soft);
+  --v-accent: var(--v-light-accent);
+  --v-accent-hover: var(--v-light-accent-hover);
+  --v-accent-ink: var(--v-light-accent-ink);
+  --v-hairline: var(--v-light-hairline);
+  --v-edge-light: var(--v-light-edge);
+}
+
+/* Ambient Light Regrade: Golden Hour */
+:root[data-light-mode='golden'] {
+  --v-light-canvas: #f4d6c6;
+  --v-light-surface: #e8beaa;
+  --v-light-surface-alt: #efd0bf;
+  --v-light-ink: #230f0f;
+  --v-light-display-ink: #562121;
+  --v-light-ink-soft: #592e29;
+  --v-light-accent: #8e382e;
+  --v-light-accent-hover: #722b23;
+  --v-light-accent-ink: #faf3ee;
+  --v-light-hairline: rgba(107, 47, 47, 0.22);
+  --v-light-edge: rgba(255, 245, 238, 0.45);
+
+  --v-dark-canvas: #2d1411;
+  --v-dark-surface: #3f1d18;
+  --v-dark-surface-alt: #522620;
+  --v-dark-ink: #f7ddd0;
+  --v-dark-display-ink: #fff4ee;
+  --v-dark-ink-soft: #e0bfb0;
+  --v-dark-accent: #e39c82;
+  --v-dark-accent-hover: #edb099;
+  --v-dark-accent-ink: #230f0f;
+  --v-dark-hairline: rgba(247, 221, 208, 0.18);
+  --v-dark-edge: rgba(247, 221, 208, 0.14);
+
+  --v-photo-filter: sepia(8%) saturate(1.06) brightness(0.98);
+}
+
+/* Ambient Light Regrade: Nocturne */
+:root[data-light-mode='nocturne'] {
+  --v-light-canvas: #3a1b1b;
+  --v-light-surface: #4e2323;
+  --v-light-surface-alt: #441f1f;
+  --v-light-ink: #f4d6c6;
+  --v-light-display-ink: #faf3ee;
+  --v-light-ink-soft: #d9b8aa;
+  --v-light-accent: #d88c72;
+  --v-light-accent-hover: #e5a088;
+  --v-light-accent-ink: #230f0f;
+  --v-light-hairline: rgba(244, 214, 198, 0.18);
+  --v-light-edge: rgba(244, 214, 198, 0.12);
+
+  --v-dark-canvas: #180909;
+  --v-dark-surface: #261010;
+  --v-dark-surface-alt: #331616;
+  --v-dark-ink: #f4d6c6;
+  --v-dark-display-ink: #faf3ee;
+  --v-dark-ink-soft: #d4b2a3;
+  --v-dark-accent: #d88c72;
+  --v-dark-accent-hover: #e5a088;
+  --v-dark-accent-ink: #180909;
+  --v-dark-hairline: rgba(244, 214, 198, 0.16);
+  --v-dark-edge: rgba(244, 214, 198, 0.1);
+
+  --v-photo-filter: contrast(1.04) brightness(0.91) saturate(0.96);
+}
+
+/* Explicit Ground Polarity Subtrees
+ * Always restate computed color alongside custom properties so inherited ink never fails contrast.
+ */
+.ground-light {
+  --v-canvas: var(--v-light-canvas);
+  --v-surface: var(--v-light-surface);
+  --v-surface-alt: var(--v-light-surface-alt);
+  --v-ink: var(--v-light-ink);
+  --v-display-ink: var(--v-light-display-ink);
+  --v-ink-soft: var(--v-light-ink-soft);
+  --v-accent: var(--v-light-accent);
+  --v-accent-hover: var(--v-light-accent-hover);
+  --v-accent-ink: var(--v-light-accent-ink);
+  --v-hairline: var(--v-light-hairline);
+  --v-edge-light: var(--v-light-edge);
+  background-color: var(--v-canvas);
+  color: var(--v-ink);
+  transition: background-color 280ms var(--ease-out), color 240ms var(--ease-out);
+}
+
+.ground-surface {
+  --v-canvas: var(--v-light-surface);
+  --v-surface: var(--v-light-canvas);
+  --v-surface-alt: var(--v-light-surface-alt);
+  --v-ink: var(--v-light-ink);
+  --v-display-ink: var(--v-light-display-ink);
+  --v-ink-soft: var(--v-light-ink-soft);
+  --v-accent: var(--v-light-accent);
+  --v-accent-hover: var(--v-light-accent-hover);
+  --v-accent-ink: var(--v-light-accent-ink);
+  --v-hairline: var(--v-light-hairline);
+  --v-edge-light: var(--v-light-edge);
+  background-color: var(--v-canvas);
+  color: var(--v-ink);
+  transition: background-color 280ms var(--ease-out), color 240ms var(--ease-out);
+}
+
+.ground-dark {
+  --v-canvas: var(--v-dark-canvas);
+  --v-surface: var(--v-dark-surface);
+  --v-surface-alt: var(--v-dark-surface-alt);
+  --v-ink: var(--v-dark-ink);
+  --v-display-ink: var(--v-dark-display-ink);
+  --v-ink-soft: var(--v-dark-ink-soft);
+  --v-accent: var(--v-dark-accent);
+  --v-accent-hover: var(--v-dark-accent-hover);
+  --v-accent-ink: var(--v-dark-accent-ink);
+  --v-hairline: var(--v-dark-hairline);
+  --v-edge-light: var(--v-dark-edge);
+  background-color: var(--v-canvas);
+  color: var(--v-ink);
+  transition: background-color 280ms var(--ease-out), color 240ms var(--ease-out);
+}
+
+/* Atmospheric micro-grain on dark nocturnal canvases (4% opacity prevents 8-bit banding) */
+.v-grain {
+  position: relative;
+  isolation: isolate;
+}
+
+.v-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  z-index: 20;
+}
+
+/* Browser Surface Styling */
+::selection {
+  background-color: var(--v-accent);
+  color: var(--v-accent-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 3px;
+}
+
+html {
+  background-color: var(--v-dark-canvas);
+  color: var(--v-ink);
+  font-family: var(--v-font-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--v-dark-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(216, 140, 114, 0.35);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(216, 140, 114, 0.55);
+}

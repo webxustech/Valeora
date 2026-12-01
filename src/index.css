@@ -1,0 +1,302 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background-color: var(--v-light-canvas);
+    color: var(--v-light-ink);
+    font-family: var(--v-font-text);
+    line-height: 1.62;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--v-font-display);
+    color: var(--v-display-ink);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: var(--v-accent);
+  }
+}
+
+/* Editorial Container Utilities */
+.v-container {
+  width: 100%;
+  max-width: var(--v-container-max);
+  margin-inline: auto;
+  padding-inline: var(--v-gutter);
+}
+
+.v-container-narrow {
+  width: 100%;
+  max-width: var(--v-container-narrow);
+  margin-inline: auto;
+  padding-inline: var(--v-gutter);
+}
+
+.v-section {
+  padding-block: var(--v-section-y);
+}
+
+/* Reduced top padding immediately after a pinned scrollytelling act */
+.v-section-post-pin {
+  padding-top: clamp(2.5rem, 4.5vw, 4rem);
+  padding-bottom: var(--v-section-y);
+}
+
+/* Modular Typography Scale */
+.v-display-xl {
+  font-family: var(--v-font-display);
+  font-weight: 700;
+  font-size: clamp(3.75rem, 6.2vw, 6.5rem);
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+  color: var(--v-display-ink);
+}
+
+@media (max-width: 700px) {
+  .v-display-xl {
+    font-size: clamp(2.5rem, 9vw, 3.4rem);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+  }
+}
+
+.v-display-lg {
+  font-family: var(--v-font-display);
+  font-weight: 600;
+  font-size: clamp(2.5rem, 4.2vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--v-display-ink);
+}
+
+.v-display-md {
+  font-family: var(--v-font-display);
+  font-weight: 600;
+  font-size: clamp(1.75rem, 2.5vw, 2.65rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--v-display-ink);
+}
+
+.v-title-sm {
+  font-family: var(--v-font-display);
+  font-weight: 600;
+  font-size: clamp(1.35rem, 1.6vw, 1.75rem);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  color: var(--v-display-ink);
+}
+
+.v-editorial-lead {
+  font-family: var(--v-font-text);
+  font-weight: 400;
+  font-size: clamp(1.0625rem, 1.35vw, 1.3125rem);
+  line-height: 1.54;
+  letter-spacing: -0.005em;
+  max-width: 54ch;
+}
+
+.v-body {
+  font-family: var(--v-font-text);
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1.62;
+  max-width: var(--v-measure);
+}
+
+/* Light-on-dark optical compensation */
+.ground-dark .v-body,
+.ground-dark .v-editorial-lead,
+:root[data-light-mode='nocturne'] .ground-light .v-body,
+:root[data-light-mode='nocturne'] .ground-surface .v-body {
+  letter-spacing: 0.012em;
+  line-height: 1.66;
+}
+
+.v-meta {
+  font-family: var(--v-font-text);
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.v-label {
+  font-family: var(--v-font-text);
+  font-weight: 600;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Ambient Photo Warmth Grade */
+.v-photo-grade {
+  filter: var(--v-photo-filter);
+  transition: filter 320ms var(--ease-out);
+}
+
+/* Hairline Architectural Divider */
+.v-hairline-t {
+  border-top: 1px solid var(--v-hairline);
+}
+
+.v-hairline-b {
+  border-bottom: 1px solid var(--v-hairline);
+}
+
+.v-hairline-all {
+  border: 1px solid var(--v-hairline);
+}
+
+/* Tactile Press & Fine-Pointer Hover Discipline */
+.v-pressable {
+  transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out), border-color 160ms var(--ease-out), opacity 160ms var(--ease-out);
+}
+
+.v-pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.v-link-underline {
+  position: relative;
+  text-decoration: none;
+}
+
+.v-link-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 220ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-link-underline:hover::after,
+  .v-link-underline[data-active='true']::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+
+  .v-hover-arrow:hover .v-arrow-icon {
+    transform: translate(2px, -2px);
+  }
+}
+
+.v-link-underline[data-active='true']::after {
+  transform: scaleX(1);
+}
+
+.v-arrow-icon {
+  transition: transform 160ms var(--ease-out);
+}
+
+/* Masked Line Reveal (descender-safe bottom padding) */
+.v-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
+
+.v-line-inner {
+  display: block;
+  transform: translateY(105%);
+  opacity: 0;
+  transition: transform 580ms var(--ease-out), opacity 460ms var(--ease-out);
+}
+
+.v-line-inner[data-visible='true'] {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+/* Clip-path Architectural Plate Reveal */
+.v-plate-reveal {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 720ms var(--ease-in-out), opacity 420ms var(--ease-out);
+}
+
+.v-plate-reveal[data-visible='true'] {
+  clip-path: inset(0 0 0 0);
+}
+
+.v-plate-reveal img {
+  transform: scale(1.04);
+  transition: transform 840ms var(--ease-out), filter 320ms var(--ease-out);
+}
+
+.v-plate-reveal[data-visible='true'] img {
+  transform: scale(1);
+}
+
+/* Material specimen blur-bridge crossfade */
+.v-specimen-swap {
+  transition: opacity 200ms var(--ease-out), filter 200ms var(--ease-out);
+}
+
+.v-specimen-swap[data-swapping='true'] {
+  opacity: 0.65;
+  filter: blur(2px);
+}
+
+/* Reduced Motion: calmer, gentler, never broken */
+@media (prefers-reduced-motion: reduce) {
+  .v-line-inner {
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+
+  .v-plate-reveal {
+    clip-path: none;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+
+  .v-plate-reveal[data-visible='true'] {
+    opacity: 1;
+  }
+
+  .v-plate-reveal img {
+    transform: none;
+    transition: filter 220ms ease;
+  }
+
+  .v-pressable:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Hide scrollbars on horizontal snap tracks while keeping scrollable */
+.v-no-scrollbar {
+  scrollbar-width: none;
+}
+
+.v-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

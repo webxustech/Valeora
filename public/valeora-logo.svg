@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 56" fill="none" role="img" aria-label="VALEORA">
+  <g stroke="#6B2F2F">
+    <path d="M8 46V26C8 17.7157 14.7157 11 23 11C31.2843 11 38 17.7157 38 26V46" stroke-width="1.8" stroke-linecap="square"/>
+    <path d="M14.5 21.5L23 41.5L31.5 21.5" stroke="#A44A3F" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+    <line x1="8" y1="46" x2="38" y2="46" stroke-width="1.4"/>
+  </g>
+  <text
+    x="56"
+    y="37"
+    fill="#6B2F2F"
+    font-family="'Cormorant Garamond', Georgia, serif"
+    font-size="30"
+    font-weight="700"
+    letter-spacing="6.5"
+  >VALEORA</text>
+</svg>
