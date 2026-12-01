@@ -6,6 +6,7 @@ export type DecodedFrame = ImageBitmap | HTMLImageElement;
 interface UseFrameSequenceOptions {
   totalFrames?: number;
   disabled?: boolean;
+  onFrameDecoded?: () => void;
 }
 
 interface UseFrameSequenceReturn {
@@ -16,7 +17,13 @@ interface UseFrameSequenceReturn {
   stride: number;
 }
 
-const MAX_CONCURRENT = 6;
+interface DeviceBudget {
+  stride: number;
+  maxCache: number;
+  maxConcurrent: number;
+  decodeWidth: number;
+  initialRunwayFrames: number;
+}
 
 function buildFrameUrl(frameIndex: number): string {
   const clamped = Math.max(1, Math.min(TOTAL_SEQUENCE_FRAMES, Math.round(frameIndex)));
@@ -25,31 +32,86 @@ function buildFrameUrl(frameIndex: number): string {
   return `${base}sequence_frames/frame_${padded}.webp`;
 }
 
-function detectStride(): { stride: number; maxCache: number } {
+function detectDeviceBudget(): DeviceBudget {
   if (typeof window === 'undefined') {
-    return { stride: 1, maxCache: 160 };
+    return {
+      stride: 1,
+      maxCache: 140,
+      maxConcurrent: 4,
+      decodeWidth: 1920,
+      initialRunwayFrames: 12,
+    };
   }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const decodeWidth = Math.min(2560, Math.max(768, Math.ceil(window.innerWidth * dpr)));
   const narrowViewport = window.innerWidth < 768;
-  const navWithMem = navigator as Navigator & { deviceMemory?: number };
-  const lowMemory = typeof navWithMem.deviceMemory === 'number' && navWithMem.deviceMemory <= 4;
-  if (narrowViewport || lowMemory) {
-    return { stride: 2, maxCache: 80 };
+
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean; effectiveType?: string };
+  };
+  const lowMemory = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
+  const saveData = Boolean(nav.connection?.saveData);
+  const slowNet =
+    nav.connection?.effectiveType === '2g' || nav.connection?.effectiveType === 'slow-2g';
+
+  if (saveData || slowNet) {
+    return {
+      stride: 4,
+      maxCache: 48,
+      maxConcurrent: 2,
+      decodeWidth: Math.min(960, decodeWidth),
+      initialRunwayFrames: 4,
+    };
   }
-  return { stride: 1, maxCache: 160 };
+
+  if (narrowViewport || lowMemory) {
+    return {
+      stride: 2,
+      maxCache: 72,
+      maxConcurrent: 4,
+      decodeWidth: Math.min(1200, decodeWidth),
+      initialRunwayFrames: 8,
+    };
+  }
+
+  return {
+    stride: 1,
+    maxCache: 140,
+    maxConcurrent: 4,
+    decodeWidth,
+    initialRunwayFrames: 12,
+  };
 }
 
 function isImageBitmap(frame: DecodedFrame): frame is ImageBitmap {
   return typeof ImageBitmap !== 'undefined' && frame instanceof ImageBitmap;
 }
 
-async function decodeFrame(url: string): Promise<DecodedFrame> {
+async function decodeFrame(
+  url: string,
+  decodeWidth: number,
+  highPriority = false,
+): Promise<DecodedFrame> {
   if (typeof window.createImageBitmap === 'function') {
-    const response = await fetch(url);
+    const fetchOpts: RequestInit & { priority?: 'high' | 'low' | 'auto' } = highPriority
+      ? { priority: 'high' }
+      : { priority: 'low' };
+    const response = await fetch(url, fetchOpts);
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
     const blob = await response.blob();
-    return createImageBitmap(blob);
+    try {
+      // Decode directly to viewport width to cut GPU RAM 3x-10x without altering original files
+      return await createImageBitmap(blob, {
+        resizeWidth: decodeWidth,
+        resizeQuality: 'medium',
+      });
+    } catch {
+      return createImageBitmap(blob);
+    }
   }
 
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -64,20 +126,25 @@ async function decodeFrame(url: string): Promise<DecodedFrame> {
 export function useFrameSequence({
   totalFrames = TOTAL_SEQUENCE_FRAMES,
   disabled = false,
+  onFrameDecoded,
 }: UseFrameSequenceOptions = {}): UseFrameSequenceReturn {
-  const [{ stride, maxCache }] = useState(() => detectStride());
+  const [budget] = useState<DeviceBudget>(() => detectDeviceBudget());
+  const { stride, maxCache, maxConcurrent, decodeWidth, initialRunwayFrames } = budget;
   const [hasFirstFrame, setHasFirstFrame] = useState(false);
   const [readyRatio, setReadyRatio] = useState(0);
 
-  // Bounded LRU cache (Map preserves insertion order; delete + set marks MRU)
   const cacheRef = useRef<Map<number, DecodedFrame>>(new Map());
   const inFlightRef = useRef<Set<number>>(new Set());
   const failedRef = useRef<Set<number>>(new Set());
   const anchorSetRef = useRef<Set<number>>(new Set());
   const targetCenterRef = useRef<number>(1);
+  const hasInteractedRef = useRef<boolean>(false);
+  const warmupAllowedRef = useRef<boolean>(false);
   const mountedRef = useRef<boolean>(true);
   const loadedCountRef = useRef<number>(0);
   const lastProgressEmitRef = useRef<number>(0);
+  const onDecodedRef = useRef(onFrameDecoded);
+  onDecodedRef.current = onFrameDecoded;
 
   const snapToStride = useCallback(
     (index: number) => {
@@ -96,7 +163,6 @@ export function useFrameSequence({
     const target = targetCenterRef.current;
     for (const [key, bitmap] of cache.entries()) {
       if (cache.size <= maxCache) break;
-      // Preserve keyframe anchors and frames near current playhead
       if (anchorSetRef.current.has(key) || Math.abs(key - target) <= 24) {
         continue;
       }
@@ -111,14 +177,14 @@ export function useFrameSequence({
     const now = performance.now();
     if (now - lastProgressEmitRef.current < 180) return;
     lastProgressEmitRef.current = now;
-    const sampleTotal = Math.ceil(totalFrames / stride);
-    setReadyRatio(Math.min(1, loadedCountRef.current / Math.max(1, sampleTotal)));
-  }, [stride, totalFrames]);
+    const targetWarm = anchorSetRef.current.size + initialRunwayFrames;
+    setReadyRatio(Math.min(1, loadedCountRef.current / Math.max(1, targetWarm)));
+  }, [initialRunwayFrames]);
 
   const pumpQueueRef = useRef<() => void>(() => {});
 
   const fetchFrameIndex = useCallback(
-    (index: number) => {
+    (index: number, highPriority = false) => {
       const snapped = snapToStride(index);
       if (
         cacheRef.current.has(snapped) ||
@@ -129,7 +195,7 @@ export function useFrameSequence({
       }
 
       inFlightRef.current.add(snapped);
-      decodeFrame(buildFrameUrl(snapped))
+      decodeFrame(buildFrameUrl(snapped), decodeWidth, highPriority)
         .then((decoded) => {
           inFlightRef.current.delete(snapped);
           if (!mountedRef.current) {
@@ -143,6 +209,7 @@ export function useFrameSequence({
           }
           evictIfNeeded();
           emitProgress();
+          onDecodedRef.current?.();
           pumpQueueRef.current();
         })
         .catch(() => {
@@ -153,7 +220,7 @@ export function useFrameSequence({
           }
         });
     },
-    [emitProgress, evictIfNeeded, snapToStride],
+    [decodeWidth, emitProgress, evictIfNeeded, snapToStride],
   );
 
   const pumpQueue = useCallback(() => {
@@ -168,68 +235,89 @@ export function useFrameSequence({
       return !cache.has(s) && !inFlight.has(s) && !failed.has(s);
     };
 
+    // Always prioritize frame 1 first so LCP is uncontested
+    if (needsLoad(1)) {
+      fetchFrameIndex(1, true);
+      return;
+    }
+
+    // Hold off background pre-warming until idle callback or first user scroll
+    if (!warmupAllowedRef.current && !hasInteractedRef.current) {
+      return;
+    }
+
     const candidates: number[] = [];
 
-    // Tier 0: Frame 1 + 15 evenly spaced anchors
-    if (needsLoad(1)) candidates.push(1);
+    // When user is actively scrolling, prioritize exact proximity window (target +/- 24)
+    if (hasInteractedRef.current) {
+      const center = snapToStride(targetCenterRef.current);
+      for (let offset = 0; offset <= 24; offset += stride) {
+        const fwd = center + offset;
+        const bwd = center - offset;
+        if (fwd <= totalFrames && needsLoad(fwd)) candidates.push(fwd);
+        if (offset > 0 && bwd >= 1 && needsLoad(bwd)) candidates.push(bwd);
+      }
+    }
+
+    // Sparse anchor keyframes across the full 565-frame walkthrough (12 frames)
     for (const anchor of anchorSetRef.current) {
       if (needsLoad(anchor)) candidates.push(anchor);
     }
 
-    // Tier 2 (dynamic proximity around active scroll playhead)
-    const center = snapToStride(targetCenterRef.current);
-    for (let offset = 0; offset <= 30; offset += stride) {
-      const fwd = center + offset;
-      const bwd = center - offset;
-      if (fwd <= totalFrames && needsLoad(fwd)) candidates.push(fwd);
-      if (offset > 0 && bwd >= 1 && needsLoad(bwd)) candidates.push(bwd);
-    }
-
-    // Tier 1: Opening runway (frames 2..48)
-    for (let i = 1 + stride; i <= Math.min(48, totalFrames); i += stride) {
+    // Short initial runway (frames 2..initialRunwayFrames) for instant first scrub
+    const runwayEnd = Math.min(totalFrames, 1 + initialRunwayFrames * stride);
+    for (let i = 1 + stride; i <= runwayEnd; i += stride) {
       if (needsLoad(i)) candidates.push(i);
-    }
-
-    // Background gentle sweep across remaining frames (only while cache has room)
-    if (candidates.length === 0 && cache.size < maxCache - 12) {
-      for (let i = 1; i <= totalFrames; i += stride) {
-        if (needsLoad(i)) {
-          candidates.push(i);
-          if (candidates.length >= MAX_CONCURRENT) break;
-        }
-      }
     }
 
     const seen = new Set<number>();
     for (const candidate of candidates) {
-      if (inFlight.size >= MAX_CONCURRENT) break;
+      if (inFlight.size >= maxConcurrent) break;
       const s = snapToStride(candidate);
       if (seen.has(s)) continue;
       seen.add(s);
-      fetchFrameIndex(s);
+      fetchFrameIndex(s, false);
     }
-  }, [disabled, fetchFrameIndex, maxCache, snapToStride, stride, totalFrames]);
+  }, [disabled, fetchFrameIndex, initialRunwayFrames, maxConcurrent, snapToStride, stride, totalFrames]);
 
   pumpQueueRef.current = pumpQueue;
 
   useEffect(() => {
     mountedRef.current = true;
 
-    // Seed 15 evenly spaced keyframe anchors including first and last frames
+    // 12 evenly spaced keyframe anchors including first and last frames
     const anchors = new Set<number>([1, totalFrames]);
-    const step = Math.floor(totalFrames / 14);
+    const step = Math.floor(totalFrames / 11);
     for (let i = step; i < totalFrames; i += step) {
       anchors.add(snapToStride(i));
     }
     anchorSetRef.current = anchors;
 
+    let idleHandle: number | null = null;
+    let timeoutHandle: number | null = null;
+
     if (!disabled) {
+      // Load frame 1 immediately; defer sparse warm-up until browser is idle
       pumpQueue();
+      const enableWarmup = () => {
+        warmupAllowedRef.current = true;
+        pumpQueueRef.current();
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(enableWarmup, { timeout: 600 });
+      } else {
+        timeoutHandle = window.setTimeout(enableWarmup, 250);
+      }
     }
 
     return () => {
       mountedRef.current = false;
-      // Release GPU memory explicitly on unmount
+      if (idleHandle !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle !== null) {
+        window.clearTimeout(timeoutHandle);
+      }
       for (const frame of cacheRef.current.values()) {
         if (isImageBitmap(frame)) {
           frame.close();
@@ -242,7 +330,11 @@ export function useFrameSequence({
 
   const prioritizeAround = useCallback(
     (frameIndex: number) => {
-      targetCenterRef.current = snapToStride(frameIndex);
+      const snapped = snapToStride(frameIndex);
+      if (snapped > 1) {
+        hasInteractedRef.current = true;
+      }
+      targetCenterRef.current = snapped;
       if (!disabled) {
         pumpQueue();
       }
@@ -258,13 +350,11 @@ export function useFrameSequence({
       const target = snapToStride(frameIndex);
       const exact = cache.get(target);
       if (exact) {
-        // Refresh LRU recency
         cache.delete(target);
         cache.set(target, exact);
         return exact;
       }
 
-      // Nearest-decoded-frame fallback so fast flicks never flash blank
       let bestKey = -1;
       let bestDist = Infinity;
       for (const key of cache.keys()) {

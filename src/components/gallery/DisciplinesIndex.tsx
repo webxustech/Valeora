@@ -11,7 +11,7 @@ export function DisciplinesIndex() {
     serviceDisciplines.find((d) => d.id === activeId) ?? serviceDisciplines[0];
 
   return (
-    <section aria-labelledby="disciplines-heading" className="ground-light v-section">
+    <section aria-labelledby="disciplines-heading" className="ground-light v-section v-defer-section">
       <div className="v-container">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
           {/* Left hairline-divided discipline index (7 cols) */}

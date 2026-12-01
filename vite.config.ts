@@ -7,5 +7,14 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    cssMinify: 'lightningcss',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          icons: ['lucide-react'],
+        },
+      },
+    },
   },
 });

@@ -300,3 +300,9 @@
 .v-no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Defer offscreen rendering work for below-the-fold static sections */
+.v-defer-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}

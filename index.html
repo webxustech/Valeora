@@ -9,7 +9,22 @@
       content="VALEORA is a bespoke interior architecture and residential design studio shaping enduring spaces in stone, timber, and light."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      as="image"
+      href="/sequence_frames/frame_0001.webp"
+      type="image/webp"
+      fetchpriority="high"
+    />
     <meta name="theme-color" content="#230F0F" />
+    <script>
+      try {
+        var m = localStorage.getItem('valeora:light-mode');
+        if (m === 'morning' || m === 'golden' || m === 'nocturne') {
+          document.documentElement.dataset.lightMode = m;
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

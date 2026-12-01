@@ -61,9 +61,15 @@ export function ScrollytellingHero() {
   const [activeBeatIndex, setActiveBeatIndex] = useState(0);
   const [canvasUnavailable, setCanvasUnavailable] = useState(false);
 
+  const scheduleDrawRef = useRef<() => void>(() => {});
+  const handleFrameDecoded = useCallback(() => {
+    scheduleDrawRef.current();
+  }, []);
+
   const { getFrame, prioritizeAround, readyRatio, hasFirstFrame } = useFrameSequence({
     totalFrames: TOTAL_SEQUENCE_FRAMES,
     disabled: reducedMotion,
+    onFrameDecoded: handleFrameDecoded,
   });
 
   const targetProgressRef = useRef(0);
@@ -71,7 +77,6 @@ export function ScrollytellingHero() {
   const lastDrawnFrameRef = useRef<DecodedFrame | null>(null);
   const activeBeatRef = useRef(0);
 
-  // Sync canvas backing dimensions to viewport with DPR capped at 2
   const resizeCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -82,6 +87,7 @@ export function ScrollytellingHero() {
       canvas.width = width;
       canvas.height = height;
       lastDrawnFrameRef.current = null;
+      scheduleDrawRef.current();
     }
   }, []);
 
@@ -92,7 +98,7 @@ export function ScrollytellingHero() {
     return () => window.removeEventListener('resize', resizeCanvas);
   }, [reducedMotion, resizeCanvas]);
 
-  // Ref-driven rAF playhead loop (zero React re-renders per scroll frame)
+  // Demand-driven rAF playhead loop: sleeps at 0% CPU whenever settled or scrolled past hero
   useEffect(() => {
     if (reducedMotion) return;
 
@@ -105,21 +111,13 @@ export function ScrollytellingHero() {
 
     let rafId = 0;
 
-    const computeScrollProgress = () => {
-      const runway = runwayRef.current;
-      if (!runway) return;
-      const rect = runway.getBoundingClientRect();
-      const travel = Math.max(1, runway.offsetHeight - window.innerHeight);
-      const raw = Math.min(1, Math.max(0, -rect.top / travel));
-      targetProgressRef.current = raw;
-      const targetFrame = 1 + raw * (TOTAL_SEQUENCE_FRAMES - 1);
-      prioritizeAround(targetFrame);
-    };
-
     const tick = () => {
+      rafId = 0;
       const targetFrame = 1 + targetProgressRef.current * (TOTAL_SEQUENCE_FRAMES - 1);
       const diff = targetFrame - currentFrameRef.current;
-      if (Math.abs(diff) > 0.02) {
+      const stillMoving = Math.abs(diff) > 0.02;
+
+      if (stillMoving) {
         currentFrameRef.current += diff * 0.14;
       } else {
         currentFrameRef.current = targetFrame;
@@ -142,16 +140,43 @@ export function ScrollytellingHero() {
         lastDrawnFrameRef.current = frameToDraw;
       }
 
-      rafId = window.requestAnimationFrame(tick);
+      if (stillMoving) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const scheduleDraw = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+    scheduleDrawRef.current = scheduleDraw;
+
+    const computeScrollProgress = () => {
+      const runway = runwayRef.current;
+      if (!runway) return;
+      const rect = runway.getBoundingClientRect();
+      // Skip work when completely past the hero section
+      if (rect.bottom < -window.innerHeight) return;
+
+      const travel = Math.max(1, runway.offsetHeight - window.innerHeight);
+      const raw = Math.min(1, Math.max(0, -rect.top / travel));
+      if (Math.abs(raw - targetProgressRef.current) > 0.0002 || raw === 0 || raw === 1) {
+        targetProgressRef.current = raw;
+        const targetFrame = 1 + raw * (TOTAL_SEQUENCE_FRAMES - 1);
+        prioritizeAround(targetFrame);
+        scheduleDraw();
+      }
     };
 
     computeScrollProgress();
+    scheduleDraw();
     window.addEventListener('scroll', computeScrollProgress, { passive: true });
-    rafId = window.requestAnimationFrame(tick);
 
     return () => {
+      scheduleDrawRef.current = () => {};
       window.removeEventListener('scroll', computeScrollProgress);
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [getFrame, prioritizeAround, reducedMotion]);
 
@@ -174,13 +199,14 @@ export function ScrollytellingHero() {
 
   const activeBeat = heroRoomBeats[activeBeatIndex] ?? heroRoomBeats[0];
 
-  // Reduced-motion calm static interactive room switcher
   if (reducedMotion) {
     return (
       <section className="ground-dark relative h-[100svh] min-h-[640px] w-full overflow-hidden">
         <img
           src={buildStaticAnchorUrl(activeBeat.anchorFrame)}
           alt={`${activeBeat.roomLabel} architectural view`}
+          fetchPriority="high"
+          decoding="sync"
           className="v-photo-grade absolute inset-0 h-full w-full object-cover transition-opacity duration-200"
         />
         <DirectionalScrim variant="band-bottom" />
@@ -221,11 +247,12 @@ export function ScrollytellingHero() {
       className="ground-dark relative h-[420vh] md:h-[550vh] w-full"
     >
       <div className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#230F0F]">
-        {/* Immediate poster image beneath canvas so frame 1 is visible instantly before bitmap decode */}
         {(!hasFirstFrame || canvasUnavailable) && (
           <img
             src={buildStaticAnchorUrl(1)}
             alt="Sky Pavilion infinity pool and fluted timber columns"
+            fetchPriority="high"
+            decoding="sync"
             className="v-photo-grade absolute inset-0 h-full w-full object-cover"
           />
         )}
@@ -239,11 +266,9 @@ export function ScrollytellingHero() {
           />
         )}
 
-        {/* Directional sibling scrims: corner on desktop, bottom band on mobile */}
         <DirectionalScrim variant={activeBeat.anchor} className="hidden md:block" />
         <DirectionalScrim variant="band-bottom" className="md:hidden" />
 
-        {/* Room-synced editorial copy beats */}
         <div className={`v-container relative z-20 flex h-full flex-col ${anchorClass}`}>
           <div
             key={activeBeat.id}
